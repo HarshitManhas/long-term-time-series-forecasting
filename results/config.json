@@ -1,0 +1,42 @@
+{
+  "model": "PatchTST",
+  "context": 720,
+  "seed": 42,
+  "epochs": 6,
+  "horizons": [
+    96,
+    192,
+    336,
+    720
+  ],
+  "lookbacks": [
+    96,
+    336,
+    720
+  ],
+  "features": [
+    "HUFL",
+    "HULL",
+    "MUFL",
+    "MULL",
+    "LUFL",
+    "LULL",
+    "OT"
+  ],
+  "device": "cpu",
+  "version": "2.16.0+cpu",
+  "splits": {
+    "train": [
+      0,
+      8640
+    ],
+    "validation": [
+      8640,
+      11520
+    ],
+    "test": [
+      11520,
+      14400
+    ]
+  }
+}

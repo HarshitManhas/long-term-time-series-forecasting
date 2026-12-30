@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forecast lab · ETTh1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#132e39;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums;--teal:#006d65;--coral:#c34c28;--muted:#4b6770;--border:#d9e1df}
+main{max-width:1110px;padding:32px 26px;margin:auto}header, .row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:clamp(32px,4.3vw,49px);letter-spacing:-.05em;line-height:1.1;margin:.3em 0}h2{font-size:20px;letter-spacing:-.02em;margin:0}p{margin:5px 0;color:var(--muted)}.top, label,.label{font:600 12px/1.4 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.09em;color:var(--teal)}.top{border-bottom:1px solid #c1cfca;padding-bottom:13px}button,select{background:white;color:inherit;border:1px solid #bdcecc;border-radius:7px;padding:9px 12px;font:600 14px system-ui;cursor:pointer}select{width:100%;display:block;margin-top:5px}button:hover{border-color:var(--teal)}.bar{display:grid;grid-template-columns:1.2fr 1fr 1fr 1.1fr;gap:14px;margin:24px 0 14px}section{background:white;border:1px solid var(--border);border-radius:14px;padding:21px}.badges{display:flex;gap:15px;flex-wrap:wrap;font-size:13px;font-weight:600}.obs{color:#12394d}.pred{color:var(--coral)}.baseline{color:#657687}canvas{display:block;width:100%;height:290px;cursor:crosshair}#read{font:13px/1.5 ui-monospace,monospace;color:var(--muted);margin:3px auto;text-align:center;min-height:21px}.slide{display:flex;gap:12px;align-items:center;margin-top:15px}.slide input{flex:1;min-width:40px;accent-color:var(--teal)}.slide button{padding:6px 12px}.mini{font-size:13px;color:var(--muted)}.bottom{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:14px 0}table{width:100%;font-size:14px;border-spacing:3px;margin-top:12px;text-align:right}th{font-weight:500;color:var(--muted);font-size:13px}th:first-child{text-align:left}td{padding:0}td button{width:100%;color:#163946;border:2px solid transparent;border-radius:4px;padding:7px}td button.sel{border-color:#10394b}td button:hover{border-color:var(--teal)}.flex{display:flex;gap:8px;align-items:center}.stat{font-size:35px;letter-spacing:-.04em;line-height:1.3}.figures{display:grid;grid-template-columns:1fr 1fr;gap:16px 12px;margin:21px 0}.note{border-top:1px solid var(--border);padding:15px 0 5px}.teal{color:var(--teal)}footer{color:var(--muted);font-size:13px}a{color:var(--teal)}@media(max-width:760px){main{padding:17px 11px}.bar{grid-template-columns:1fr 1fr;gap:10px}section{padding:14px}.bottom{grid-template-columns:1fr}canvas{height:230px}th,td button{font-size:12px}td button{padding:6px 4px}.badges{gap:8px;font-size:12px}label{font-size:11px}.top{font-size:11px}.slide{gap:7px}}
+</style>
+<main>
+<header class="top"><span>03 &nbsp; / &nbsp; Forecast lab</span><span>ETTh1 · Hourly observations</span></header>
+<h1>How much history helps?</h1>
+<p>Forecast transformer oil temperature from past readings. Try a longer history, then compare the same forecast dates.</p>
+<div class="bar">
+<label>Model<select id="model"></select></label><label>History<select id="context"></select></label>
+<label>Forecast length<select id="horizon"></select></label><label>Forecast start<select id="date"></select></label>
+</div>
+<section>
+<div class="row"><h2 id="chartTitle"></h2><div class="badges"><span class="obs">━ Observed</span><span class="pred" id="key"></span><span class="baseline">┄ Last value</span></div></div>
+<p class="mini" id="caption"></p>
+<canvas id="plot" aria-label="Observed and predicted hourly temperature"></canvas>
+<div id="read"></div>
+<div class="slide"><button id="prev" aria-label="Previous date">←</button><input type="range" min="0" value="0" id="slider" aria-label="Forecast start date"><button id="next" aria-label="Next date">→</button><span class="mini" id="count"></span></div>
+</section>
+<div class="bottom">
+<section><div class="row"><h2>Test error by history</h2><select id="scenario" aria-label="Test scenario" style="width:auto;margin:0"><option value="clean">Clean data</option><option value="noise">Added noise</option><option value="missing">Missing readings</option></select></div>
+<p class="mini" id="scenarioNote"></p>
+<table><thead><tr><th>MAE ↓</th><th>4 days</th><th>14 days</th><th>30 days</th></tr></thead><tbody id="grid"></tbody></table>
+<p class="mini">Darker green means lower error. Choose a cell to change the model and history. The forecast chart always uses clean data.</p></section>
+<section><div class="label" id="period"></div><h2 id="details"></h2>
+<div class="figures"><div><span class="mini">Mean absolute error</span><div class="stat teal" id="mae"></div></div><div><span class="mini">RMSE</span><div class="stat" id="rmse"></div></div><div><span class="mini">Mean bias</span><div class="stat" id="bias"></div></div><div><span class="mini">MAE vs last value</span><div class="stat" id="skill"></div></div></div>
+<p class="mini" id="explain"></p>
+<div class="note"><h2>Validation pick</h2><p id="validation"></p><button id="reset">Show validation pick</button></div>
+</section></div>
+<footer>One seed · 91 overlapping daily starts · Original OT units · All forecast lengths use prefixes of the same 720-hour prediction. PatchTST uses only OT. The other neural models also use six load readings. Display curves are rounded to 0.01. <a href="https://github.com/zhouhaoyi/ETDataset">Dataset</a></footer>
+</main>
+<script>
+const D=/*DATA*/, $=id=>document.getElementById(id), fmt=x=>x.toFixed(3);
+function options(id,list,fn=x=>x){$(id).replaceChildren(...list.map((v,i)=>new Option(fn(v,i),v)))}
+function unpack(str){const s=atob(str),a=new Float32Array(s.length/2);for(let i=0;i<a.length;i++){const v=s.charCodeAt(2*i)+256*s.charCodeAt(2*i+1);a[i]=(v>32767?v-65536:v)/100}return a}
+const obs=unpack(D.actual),cache={},canvas=$('plot');
+options('model',D.models);options('context',D.lookbacks,v=>v/24+' days');options('horizon',D.horizons,v=>v/24+' days');options('date',D.dates);
+$('slider').max=D.dates.length-1;
+let forecast,actual,history,baseline,view;
+function choose(m,c){$('model').value=m;$('context').value=c;update()}
+function dateIndex(i){$('date').selectedIndex=Math.min(D.dates.length-1,Math.max(i,0));update()}
+function update(){
+ const i=$('date').selectedIndex,m=$('model').value,c=+$('context').value,h=+$('horizon').value,s=$('scenario').value;
+ $('slider').value=i;$('count').textContent=(i+1)+' / '+D.dates.length;$('prev').disabled=i===0;$('next').disabled=i===D.dates.length-1;
+ const key=m+'_'+c,k=i*24+720;
+ cache[key]??=unpack(D.pred[key]);forecast=cache[key].subarray(i*720,i*720+h);actual=obs.subarray(k,k+h);history=obs.subarray(k-Math.min(c,Math.floor(h/3),168),k);baseline=obs[k-1];
+ $('chartTitle').textContent=h/24+'-day forecast · '+$('date').value;
+ $('caption').textContent='Clean inputs · '+history.length+' of '+c+' past hours shown · Day 0 marks the first forecast hour.';
+ $('key').textContent='━ '+m;
+ const a=D.metrics.filter(r=>r.scenario===s&&r.horizon===h),get=(name,ctx)=>a.find(r=>r.model===name&&r.context===ctx),r=get(m,c);
+ const lo=Math.min(...a.map(t=>t.MAE)),hi=Math.max(...a.map(t=>t.MAE));
+ $('grid').replaceChildren();
+ for(const name of D.models){
+   const row=$('grid').insertRow(),title=document.createElement('th');title.textContent=name;row.append(title);
+   for(const w of D.lookbacks){
+     const b=document.createElement('button'),v=get(name,w).MAE;
+     b.textContent=fmt(v); b.style.background='rgba(46,174,136,'+(.025+.4*(hi-v)/(hi-lo))+')';
+     b.setAttribute('aria-label',name+' history '+w+' hours MAE '+fmt(v));
+     if(name===m&&w===c)b.className='sel';b.onclick=()=>choose(name,w);row.insertCell().append(b)
+   }
+ }
+ $('scenarioNote').textContent={clean:'Original observations.',noise:'Noise standard deviation equals 10% of training spread.',missing:'10% of readings randomly masked and forward-filled.'}[s]+' Average across all 91 starts.';
+ $('period').textContent=$('scenario').selectedOptions[0].text+' · '+h/24+' days ahead';
+ $('details').textContent=m+' · '+c/24+' days of history';
+ $('mae').textContent=fmt(r.MAE);$('rmse').textContent=fmt(r.RMSE);$('bias').textContent=(r.bias>0?'+':'')+fmt(r.bias);
+ const diff=100*(r.MAE/get('Last value',c).MAE-1);$('skill').textContent=(diff>0?'+':'')+diff.toFixed(1)+'%';
+ $('explain').textContent='Positive bias means forecasts run high. A negative change in MAE beats holding the last temperature constant.';
+ $('validation').textContent=D.model+' with '+D.context/24+' days of history had the lowest average validation MAE across the four horizons. Test results can differ.';
+ plot()
+}
+function plot(lead){
+ const w=canvas.clientWidth,H=canvas.clientHeight,d=window.devicePixelRatio||1;
+ canvas.width=w*d; canvas.height=H*d; const ctx=canvas.getContext('2d');ctx.scale(d,d);
+ const h=forecast.length,n=history.length,l=38,right=w-12,top=18,bot=H-30;
+ const low=Math.floor(Math.min(...history,...forecast,...actual))-1,high=Math.ceil(Math.max(...history,...forecast,...actual))+1;
+ const X=i=>l+(i+n)*(right-l)/(h-1+n),Y=y=>bot-(y-low)*(bot-top)/(high-low);
+ view={l:X(0),right,h};
+ function line(x1,y1,x2,y2,color,dotted=false){ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash(dotted?[4,4]:[]);ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+ ctx.fillStyle='#edf3ef';ctx.fillRect(l,top,X(0)-l,bot-top);
+ ctx.fillStyle='#496873';ctx.font='11px system-ui';ctx.textAlign='right';
+ for(let i=0;i<5;i++){let y=Math.round(low+(high-low)*i/4);line(l,Y(y),right,Y(y),'#dee7e6');ctx.fillText(y,l-7,Y(y)+4)}
+ ctx.textAlign='center';const step=h===720?5:h===336?2:h===192?2:1;
+ for(let k=0;k<h/24;k+=step)ctx.fillText(k+'d',X(k*24),bot+18);
+ line(X(0),top,X(0),bot,'#648782',true);line(X(0),Y(baseline),right,Y(baseline),'#697b8e',true);
+ function path(a,start,color,width){ctx.setLineDash([]);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();a.forEach((v,i)=>ctx.lineTo(X(i+start),Y(v)));ctx.stroke()}
+ path(history,-n,'#6a8b87',1.25);path(actual,0,'#12394d',1.4);path(forecast,0,'#d75c34',1.6);
+ if(lead!==undefined){const i=Math.min(h-1,Math.max(0,lead));line(X(i),top,X(i),bot,'#6e7b86');$('read').textContent='Hour '+(i+1)+'   ·   Observed '+actual[i].toFixed(2)+'   ·   Forecast '+forecast[i].toFixed(2)+'   ·   Error '+(forecast[i]-actual[i]).toFixed(2)}
+ else $('read').textContent='Point or tap on the forecast to inspect a reading.'
+}
+canvas.onpointermove=canvas.onclick=e=>plot(Math.round((e.offsetX-view.l)/(view.right-view.l)*(view.h-1)));
+window.onresize=()=>plot();
+for(let id of ['date','model','context','horizon','scenario'])$(id).onchange=update;
+$('prev').onclick=()=>dateIndex($('date').selectedIndex-1);$('next').onclick=()=>dateIndex($('date').selectedIndex+1);
+$('slider').oninput=e=>dateIndex(+e.target.value);$('reset').onclick=()=>{$('scenario').value='clean';choose(D.model,D.context)};
+$('horizon').value=720;choose(D.model,D.context)
+</script></html>

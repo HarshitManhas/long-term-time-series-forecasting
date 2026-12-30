@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.env
+ETTh1.csv
+ETTh1.part
+forecast.csv
+forecast_results.zip
