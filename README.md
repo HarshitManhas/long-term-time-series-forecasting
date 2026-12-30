@@ -2,13 +2,13 @@
 
 **How much history helps predict the next 30 days of oil temperature?**
 
-[Executed notebook](Project_3_ETTh1.ipynb) · [Downloadable explorer](Forecast_explorer.html) · [Results](#results) · [Run locally](#run-locally) · [Tests](#tests)
+[Open the live dashboard](https://etth1-forecast-lab.vercel.app/) · [Run in Colab](https://colab.research.google.com/github/HarshitManhas/long-term-time-series-forecasting/blob/main/Project_3_ETTh1.ipynb) · [Executed notebook](Project_3_ETTh1.ipynb) · [Downloadable explorer](Forecast_explorer.html) · [Results](#results) · [Run locally](#run-locally) · [Tests](#tests)
 
 A compact PatchTST model with 30 days of history was the best candidate on validation. On the test period, that same model missed by 2.580 OT units on average over 30-day forecasts. Holding the last observed temperature constant achieved 2.468. This experiment lets you inspect where the ranking changed.
 
 ## Try the demo
 
-Download and open `Forecast_explorer.html` locally in a browser. No server or Python environment is needed.
+[Explore the saved forecasts](https://etth1-forecast-lab.vercel.app/) or open `Forecast_explorer.html` locally in a browser. The dashboard uses precomputed predictions for 91 forecast dates. [Download the evaluation metrics](https://etth1-forecast-lab.vercel.app/metrics.csv) for all three input scenarios.
 
 1. Start with the validation pick. Select **30 days** for the forecast length and 24 October 2017 for the start.
 2. Choose the **Transformer** cell in the 30-day history column. Compare the forecast with the observation around day 25.
